@@ -30,6 +30,6 @@ def test_executive_report_contract_is_stable(tmp_path) -> None:
         "churn_rate",
         "high_risk_customers",
         "revenue_at_risk",
-        "avg_next_purchase_prediction",
+        "avg_monthly_charges",
     }
     assert len(payload["top_10_priorities"]) <= 10

@@ -9,7 +9,6 @@ from src.contracts.report_schema import ExecutiveReport
 REQUIRED_PRIORITIZATION_COLUMNS = {
     "customerID",
     "churn_probability",
-    "next_purchase_prediction",
     "MonthlyCharges",
     "Contract",
     "value_segment",
@@ -25,7 +24,7 @@ REQUIRED_KPI_COLUMNS = {
     "churn_rate",
     "high_risk_customers",
     "revenue_at_risk",
-    "avg_next_purchase_prediction",
+    "avg_monthly_charges",
 }
 
 REQUIRED_ACTION_PLAYBOOK_COLUMNS = {

@@ -161,10 +161,6 @@ class PipelineConfig:
         return self.models_dir / "enterprise_churn_model.joblib"
 
     @property
-    def next_purchase_model_path(self) -> Path:
-        return self.models_dir / "enterprise_next_purchase_model.joblib"
-
-    @property
     def enterprise_bundle_path(self) -> Path:
         return self.models_dir / "enterprise_churn_bundle.joblib"
 

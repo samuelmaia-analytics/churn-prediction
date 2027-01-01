@@ -250,7 +250,7 @@ def build_portfolio_summary(prioritization: pd.DataFrame) -> dict[str, Any]:
             "high_risk_customers": 0,
             "high_risk_revenue": 0.0,
             "month_to_month_share": 0.0,
-            "avg_next_purchase": 0.0,
+            "avg_monthly_charges": 0.0,
         }
 
     high_risk = prioritization[prioritization["risk_segment"].eq("high")]
@@ -259,7 +259,7 @@ def build_portfolio_summary(prioritization: pd.DataFrame) -> dict[str, Any]:
         "high_risk_customers": int(len(high_risk)),
         "high_risk_revenue": float(high_risk["MonthlyCharges"].sum()),
         "month_to_month_share": month_to_month_share,
-        "avg_next_purchase": float(prioritization["next_purchase_prediction"].mean()),
+        "avg_monthly_charges": float(prioritization["MonthlyCharges"].mean()),
     }
 
 

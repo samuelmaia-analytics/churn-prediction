@@ -11,7 +11,14 @@ class BaselineModel(TypedDict):
 
 class ModelComparisonRow(TypedDict):
     model: str
+    cv_roc_auc: float
     roc_auc: float
+
+
+class RuleBaseline(TypedDict):
+    name: str
+    roc_auc: float
+    precision_top_20pct: float
 
 
 class FeatureImportanceRow(TypedDict):
@@ -32,8 +39,9 @@ class ExecutiveMetrics:
     churn_recall: float
     churn_f1: float
     churn_roc_auc: float
-    next_purchase_mae: float
+    precision_top_20pct: float
     baseline_model: BaselineModel
+    rule_baseline: RuleBaseline
     model_comparison: list[ModelComparisonRow]
     selected_churn_model: str
     feature_importance: list[FeatureImportanceRow]
@@ -45,10 +53,6 @@ class ExecutiveMetrics:
     cost_interpretation: dict[str, str]
     risk_profiles: list[dict[str, object]]
     pipeline_visual: str
-    model_comparison_note: str | None = None
 
     def to_dict(self) -> dict[str, object]:
-        payload = asdict(self)
-        if self.model_comparison_note is None:
-            payload.pop("model_comparison_note", None)
-        return payload
+        return asdict(self)

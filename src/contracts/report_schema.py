@@ -9,7 +9,7 @@ class KPIValues(TypedDict):
     churn_rate: float
     high_risk_customers: int
     revenue_at_risk: float
-    avg_next_purchase_prediction: float
+    avg_monthly_charges: float
 
 
 class ReportMetadata(TypedDict):
