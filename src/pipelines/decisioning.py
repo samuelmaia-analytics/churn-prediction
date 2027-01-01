@@ -40,8 +40,8 @@ THRESHOLD_BY_VALUE_SEGMENT: dict[str, float] = {
 }
 
 
-def customer_value_segment(next_purchase: float) -> str:
-    return "high_ltv" if next_purchase >= 80.0 else "low_ltv"
+def customer_value_segment(monthly_charges: float) -> str:
+    return "high_ltv" if monthly_charges >= 80.0 else "low_ltv"
 
 
 def threshold_for_value_segment(value_segment: str) -> float:

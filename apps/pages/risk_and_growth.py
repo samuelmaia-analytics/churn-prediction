@@ -31,7 +31,7 @@ render_page_hero(
     eyebrow="Risk and Growth",
     title="Portfolio Exposure and Growth Lens",
     subtitle=(
-        "Inspect customer risk mix, contract concentration, and next-purchase opportunity in one "
+        "Inspect customer risk mix, contract concentration, and current monthly charges in one "
         "artifact-backed workspace."
     ),
     meta="Portfolio analytics | Growth lens | Contract mix",
@@ -67,7 +67,7 @@ with section_container(
     summary_columns[0].metric("High-Risk Customers", f"{summary['high_risk_customers']:,}")
     summary_columns[1].metric("Revenue at Risk", f"${summary['high_risk_revenue']:,.2f}")
     summary_columns[2].metric("Month-to-Month Share", f"{summary['month_to_month_share']:.1f}%")
-    summary_columns[3].metric("Avg. Next Purchase", f"${summary['avg_next_purchase']:,.2f}")
+    summary_columns[3].metric("Avg. Monthly Charge", f"${summary['avg_monthly_charges']:,.2f}")
 
 distribution_tab, opportunity_tab = st.tabs(["Risk Distribution", "Growth Opportunity"])
 
@@ -91,21 +91,21 @@ with distribution_tab:
 
 with opportunity_tab:
     with section_container(
-        "Risk vs. Next Purchase Prediction",
+        "Risk vs. Current Monthly Charge",
         (
-            "Plot churn probability against predicted next purchase value to find "
+            "Plot churn probability against the current monthly charge to find "
             "accounts that justify intervention budget."
         ),
     ):
         figure = px.scatter(
             dataframe,
             x="churn_probability",
-            y="next_purchase_prediction",
+            y="MonthlyCharges",
             color="Contract",
-            title="Risk versus next purchase prediction",
+            title="Risk versus current monthly charge",
             labels={
                 "churn_probability": "Churn probability",
-                "next_purchase_prediction": "Next purchase prediction",
+                "MonthlyCharges": "Monthly charge",
             },
             color_discrete_sequence=[COLOR_SECONDARY, "#38bdf8", "#f59e0b"],
         )

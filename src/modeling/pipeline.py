@@ -6,17 +6,16 @@ from dataclasses import dataclass
 from datetime import datetime, timezone
 
 import joblib
+import numpy as np
 import pandas as pd
-from sklearn.ensemble import RandomForestRegressor
-from sklearn.metrics import (
-    confusion_matrix,
-    f1_score,
-    mean_absolute_error,
-    precision_score,
-    recall_score,
-    roc_auc_score,
+from sklearn.base import clone
+from sklearn.metrics import confusion_matrix, f1_score, precision_score, recall_score, roc_auc_score
+from sklearn.model_selection import (
+    StratifiedKFold,
+    cross_val_predict,
+    cross_val_score,
+    train_test_split,
 )
-from sklearn.model_selection import train_test_split
 from sklearn.pipeline import Pipeline
 
 from src.contracts import ArtifactEntry, ArtifactManifest, ExecutiveMetrics
@@ -25,12 +24,9 @@ from src.modeling.churn import (
     FEATURES,
     MODEL_DISPLAY_NAMES,
     PIPELINE_VISUAL,
-    XGBClassifier,
-    add_next_purchase_target,
     build_churn_models,
-    build_feature_engineering_step,
-    build_preprocessor,
     month_to_month_risk_ratio,
+    simple_rule_score,
     top_feature_drivers,
 )
 from src.pipelines.decisioning import DecisionPolicy, decision_threshold, get_policy
@@ -75,6 +71,13 @@ def _prepare_mlflow_example(df: pd.DataFrame) -> pd.DataFrame:
     return example
 
 
+def _precision_at_top(y_true: pd.Series, scores: pd.Series, share: float = 0.2) -> float:
+    """Parcela de churn real entre os clientes de maior nota."""
+    size = max(1, int(len(y_true) * share))
+    ranking = np.argsort(-np.asarray(scores, dtype=float), kind="stable")[:size]
+    return float(np.asarray(y_true)[ranking].mean())
+
+
 def _risk_profile_summary(scored_df: pd.DataFrame, top_n: int = 3) -> list[dict[str, object]]:
     grouped = (
         scored_df.groupby(["Contract", "InternetService"], dropna=False)
@@ -105,8 +108,7 @@ def _build_metrics_payload(
     y_test: pd.Series,
     churn_pred: pd.Series,
     churn_prob: pd.Series,
-    y_np_test: pd.Series,
-    np_pred_test: pd.Series,
+    rule_score: pd.Series,
     comparison_rows: list[dict[str, float | str]],
     top_drivers: list[tuple[str, float]],
     selected_model_name: str,
@@ -115,7 +117,9 @@ def _build_metrics_payload(
     policy: DecisionPolicy,
     scored_df: pd.DataFrame,
 ) -> dict[str, object]:
-    sorted_comparison = sorted(comparison_rows, key=lambda row: float(row["roc_auc"]), reverse=True)
+    sorted_comparison = sorted(
+        comparison_rows, key=lambda row: float(row["cv_roc_auc"]), reverse=True
+    )
     baseline_auc = float(
         next(
             row["roc_auc"]
@@ -134,10 +138,19 @@ def _build_metrics_payload(
         churn_recall=recall,
         churn_f1=f1,
         churn_roc_auc=roc_auc,
-        next_purchase_mae=float(mean_absolute_error(y_np_test, np_pred_test)),
+        precision_top_20pct=_precision_at_top(y_test, churn_prob),
         baseline_model={"name": MODEL_DISPLAY_NAMES["Logistic"], "roc_auc": baseline_auc},
+        rule_baseline={
+            "name": "Month-to-month contract, shortest tenure first",
+            "roc_auc": float(roc_auc_score(y_test, rule_score)),
+            "precision_top_20pct": _precision_at_top(y_test, rule_score),
+        },
         model_comparison=[
-            {"model": str(row["model"]), "roc_auc": float(row["roc_auc"])}
+            {
+                "model": str(row["model"]),
+                "cv_roc_auc": float(row["cv_roc_auc"]),
+                "roc_auc": float(row["roc_auc"]),
+            }
             for row in sorted_comparison
         ],
         selected_churn_model=selected_model_name,
@@ -175,11 +188,6 @@ def _build_metrics_payload(
         },
         risk_profiles=_risk_profile_summary(scored_df),
         pipeline_visual=PIPELINE_VISUAL,
-        model_comparison_note=(
-            "XGBoost unavailable; using GradientBoosting fallback."
-            if XGBClassifier is None
-            else None
-        ),
     )
     return metrics.to_dict()
 
@@ -188,7 +196,6 @@ def train_models_and_score(config: PipelineConfig, silver_df: pd.DataFrame) -> M
     validate_training_dataframe(silver_df)
     X = silver_df[BASE_MODEL_FEATURES].copy()
     y_churn = silver_df["Churn"].astype(int)
-    y_next_purchase = add_next_purchase_target(silver_df)
     policy = get_policy(config.decision_policy)
 
     X_train, X_test, y_train, y_test = train_test_split(
@@ -202,38 +209,35 @@ def train_models_and_score(config: PipelineConfig, silver_df: pd.DataFrame) -> M
     churn_models, model_aliases = build_churn_models(config.seed)
     comparison_rows: list[dict[str, float | str]] = []
     fitted_models: dict[str, Pipeline] = {}
+    folds = StratifiedKFold(n_splits=5, shuffle=True, random_state=config.seed)
 
     for model_key, churn_model in churn_models.items():
+        cv_auc = cross_val_score(churn_model, X_train, y_train, cv=folds, scoring="roc_auc")
         churn_model.fit(X_train, y_train)
         fitted_models[model_key] = churn_model
         churn_prob = churn_model.predict_proba(X_test)[:, 1]
         churn_auc = float(roc_auc_score(y_test, churn_prob))
         comparison_rows.append(
-            {"model_key": model_key, "model": model_aliases[model_key], "roc_auc": churn_auc}
+            {
+                "model_key": model_key,
+                "model": model_aliases[model_key],
+                "cv_roc_auc": float(cv_auc.mean()),
+                "roc_auc": churn_auc,
+            }
         )
 
-    best_key = max(comparison_rows, key=lambda row: row["roc_auc"])["model_key"]
+    # A escolha usa apenas o treino; o teste fica reservado para a nota final.
+    best_key = max(comparison_rows, key=lambda row: row["cv_roc_auc"])["model_key"]
     champion_model = fitted_models[best_key]
     churn_prob = champion_model.predict_proba(X_test)[:, 1]
     classification_threshold = decision_threshold(policy)
     churn_pred = (churn_prob >= classification_threshold).astype(int)
 
-    next_purchase_model = Pipeline(
-        steps=[
-            ("features", build_feature_engineering_step()),
-            ("prep", build_preprocessor()),
-            ("reg", RandomForestRegressor(n_estimators=200, random_state=config.seed)),
-        ]
-    )
-    X_np_train, X_np_test, y_np_train, y_np_test = train_test_split(
-        X, y_next_purchase, test_size=config.test_size, random_state=config.seed
-    )
-    next_purchase_model.fit(X_np_train, y_np_train)
-    np_pred_test = next_purchase_model.predict(X_np_test)
-
     scored = silver_df.copy()
-    scored["churn_probability"] = champion_model.predict_proba(X)[:, 1]
-    scored["next_purchase_prediction"] = next_purchase_model.predict(X)
+    # Cada cliente recebe a nota de um modelo que nao o viu no treino.
+    scored["churn_probability"] = cross_val_predict(
+        clone(champion_model), X, y_churn, cv=folds, method="predict_proba"
+    )[:, 1]
 
     top_drivers = top_feature_drivers(champion_model, top_n=5)
     risk_ratio = month_to_month_risk_ratio(silver_df)
@@ -241,8 +245,7 @@ def train_models_and_score(config: PipelineConfig, silver_df: pd.DataFrame) -> M
         y_test=y_test,
         churn_pred=pd.Series(churn_pred),
         churn_prob=pd.Series(churn_prob),
-        y_np_test=y_np_test,
-        np_pred_test=pd.Series(np_pred_test),
+        rule_score=simple_rule_score(X_test),
         comparison_rows=comparison_rows,
         top_drivers=top_drivers,
         selected_model_name=model_aliases[best_key],
@@ -265,12 +268,10 @@ def train_models_and_score(config: PipelineConfig, silver_df: pd.DataFrame) -> M
     config.resolved_model_registry_dir.mkdir(parents=True, exist_ok=True)
     config.metadata_dir.mkdir(parents=True, exist_ok=True)
     joblib.dump(champion_model, config.churn_model_path)
-    joblib.dump(next_purchase_model, config.next_purchase_model_path)
     joblib.dump(champion_model, config.versioned_model_path)
     joblib.dump(
         {
             "model": champion_model,
-            "next_purchase_model": next_purchase_model,
             "selected_model_name": model_aliases[best_key],
             "decision_threshold": classification_threshold,
             "decision_policy": policy.name,
@@ -281,7 +282,7 @@ def train_models_and_score(config: PipelineConfig, silver_df: pd.DataFrame) -> M
     )
 
     metadata = {
-        "schema_version": "1.1.0",
+        "schema_version": "2.0.0",
         "model_version": "v1.0.0",
         "model_file": str(config.versioned_model_path.as_posix()),
         "bundle_file": str(config.enterprise_bundle_path.as_posix()),
@@ -305,7 +306,7 @@ def train_models_and_score(config: PipelineConfig, silver_df: pd.DataFrame) -> M
             "churn_recall": metrics["churn_recall"],
             "churn_f1": metrics["churn_f1"],
             "churn_roc_auc": metrics["churn_roc_auc"],
-            "next_purchase_mae": metrics["next_purchase_mae"],
+            "precision_top_20pct": metrics["precision_top_20pct"],
         },
     }
     write_json_atomic(config.model_metadata_path, metadata)
@@ -346,34 +347,22 @@ def train_models_and_score(config: PipelineConfig, silver_df: pd.DataFrame) -> M
             mlflow.log_metric("churn_recall", metrics["churn_recall"])
             mlflow.log_metric("churn_f1", metrics["churn_f1"])
             mlflow.log_metric("churn_roc_auc", metrics["churn_roc_auc"])
-            mlflow.log_metric("next_purchase_mae", metrics["next_purchase_mae"])
+            mlflow.log_metric("precision_top_20pct", metrics["precision_top_20pct"])
 
             churn_input_example = _prepare_mlflow_example(X_train.head(5))
-            next_purchase_input_example = _prepare_mlflow_example(X_np_train.head(5))
 
             if infer_signature is not None:
                 churn_signature = infer_signature(
                     churn_input_example, champion_model.predict_proba(churn_input_example)
                 )
-                next_purchase_signature = infer_signature(
-                    next_purchase_input_example,
-                    next_purchase_model.predict(next_purchase_input_example),
-                )
             else:  # pragma: no cover
                 churn_signature = None
-                next_purchase_signature = None
 
             mlflow.sklearn.log_model(
                 champion_model,
                 artifact_path="churn_model",
                 input_example=churn_input_example,
                 signature=churn_signature,
-            )
-            mlflow.sklearn.log_model(
-                next_purchase_model,
-                artifact_path="next_purchase_model",
-                input_example=next_purchase_input_example,
-                signature=next_purchase_signature,
             )
 
     return ModelOutputs(scored_df=scored, metrics=metrics)

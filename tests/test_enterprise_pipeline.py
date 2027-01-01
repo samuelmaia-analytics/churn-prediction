@@ -69,12 +69,10 @@ def test_ml_outputs_and_executive_report_contract(tmp_path: Path) -> None:
     report_outputs = build_business_outputs(config, model_outputs.scored_df, model_outputs.metrics)
     persist_business_outputs(config, report_outputs)
 
-    assert {"churn_probability", "next_purchase_prediction"}.issubset(
-        model_outputs.scored_df.columns
-    )
+    assert {"churn_probability", "MonthlyCharges"}.issubset(model_outputs.scored_df.columns)
     assert 0.0 <= model_outputs.metrics["churn_f1"] <= 1.0
     assert 0.0 <= model_outputs.metrics["churn_roc_auc"] <= 1.0
-    assert model_outputs.metrics["next_purchase_mae"] >= 0.0
+    assert 0.0 <= model_outputs.metrics["precision_top_20pct"] <= 1.0
     assert "baseline_model" in model_outputs.metrics
     assert "model_comparison" in model_outputs.metrics
     assert "top_drivers_of_churn" in model_outputs.metrics

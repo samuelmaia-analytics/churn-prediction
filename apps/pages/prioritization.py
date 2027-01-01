@@ -78,7 +78,6 @@ with section_container(
         "value_segment",
         "action_recommendation",
         "MonthlyCharges",
-        "next_purchase_prediction",
     ]
     available_columns = [column for column in columns if column in prioritized.columns]
     display_df = prioritized[available_columns].copy()

@@ -25,7 +25,7 @@ def test_ensure_dashboard_outputs_with_synthetic_fallback(tmp_path, monkeypatch)
 
     prioritization = pd.read_csv(module.PRIORITIZATION_PATH)
     assert len(prioritization) > 0
-    assert {"churn_probability", "next_purchase_prediction", "action_recommendation"}.issubset(
+    assert {"churn_probability", "MonthlyCharges", "action_recommendation"}.issubset(
         prioritization.columns
     )
 

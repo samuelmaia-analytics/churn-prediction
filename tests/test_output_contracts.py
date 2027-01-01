@@ -12,7 +12,6 @@ def test_validate_prioritization_contract_rejects_out_of_range_probability() -> 
             {
                 "customerID": "C-001",
                 "churn_probability": 1.2,
-                "next_purchase_prediction": 100.0,
                 "MonthlyCharges": 80.0,
                 "Contract": "Month-to-month",
                 "value_segment": "high",
@@ -37,14 +36,14 @@ def test_validate_kpi_contract_rejects_more_than_one_row() -> None:
                 "churn_rate": 0.2,
                 "high_risk_customers": 10,
                 "revenue_at_risk": 1200.0,
-                "avg_next_purchase_prediction": 200.0,
+                "avg_monthly_charges": 200.0,
             },
             {
                 "total_customers": 100,
                 "churn_rate": 0.2,
                 "high_risk_customers": 10,
                 "revenue_at_risk": 1200.0,
-                "avg_next_purchase_prediction": 200.0,
+                "avg_monthly_charges": 200.0,
             },
         ]
     )

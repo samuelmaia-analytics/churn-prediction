@@ -131,7 +131,6 @@ with priorities_tab:
                 for column in [
                     "customerID",
                     "churn_probability",
-                    "next_purchase_prediction",
                     "MonthlyCharges",
                     "Contract",
                 ]

@@ -126,15 +126,11 @@ def _generate_outputs_from_raw_or_synthetic(raw_df: pd.DataFrame) -> None:
         + np.where(df["MonthlyCharges"] > df["MonthlyCharges"].median(), 0.1, 0.0)
     )
     churn_probability = np.clip(churn_probability, 0.01, 0.99)
-    next_purchase_prediction = df["MonthlyCharges"] * np.where(
-        df["Contract"].eq("Month-to-month"), 1.04, 1.015
-    )
 
     recommendations = df[["customerID", "MonthlyCharges", "Contract", "Churn"]].copy()
     recommendations["churn_probability"] = churn_probability
-    recommendations["next_purchase_prediction"] = next_purchase_prediction
-    recommendations["value_segment"] = recommendations["next_purchase_prediction"].apply(
-        lambda p: customer_value_segment(float(p))
+    recommendations["value_segment"] = recommendations["MonthlyCharges"].apply(
+        lambda charge: customer_value_segment(float(charge))
     )
     recommendations["decision_threshold"] = recommendations["value_segment"].apply(
         threshold_for_value_segment
@@ -157,7 +153,7 @@ def _generate_outputs_from_raw_or_synthetic(raw_df: pd.DataFrame) -> None:
         "churn_rate": float(df["Churn"].mean()),
         "high_risk_customers": int(len(high_risk)),
         "revenue_at_risk": float(high_risk["MonthlyCharges"].sum()),
-        "avg_next_purchase_prediction": float(recommendations["next_purchase_prediction"].mean()),
+        "avg_monthly_charges": float(recommendations["MonthlyCharges"].mean()),
     }
     month_rate = float(df.loc[df["Contract"].eq("Month-to-month"), "Churn"].mean())
     other_rate = float(df.loc[~df["Contract"].eq("Month-to-month"), "Churn"].mean())
@@ -166,7 +162,6 @@ def _generate_outputs_from_raw_or_synthetic(raw_df: pd.DataFrame) -> None:
     model_metrics = {
         "churn_f1": 0.0,
         "churn_roc_auc": 0.0,
-        "next_purchase_mae": 0.0,
         "baseline_model": {"name": "Logistic Regression", "roc_auc": 0.0},
         "model_comparison": [
             {"model": "Logistic", "roc_auc": 0.0},
@@ -192,7 +187,7 @@ def _generate_outputs_from_raw_or_synthetic(raw_df: pd.DataFrame) -> None:
         REPORT_PATH,
         {
             "metadata": {
-                "schema_version": "1.1.0",
+                "schema_version": "2.0.0",
                 "generated_at_utc": pd.Timestamp.utcnow().isoformat(),
                 "run_id": "dashboard-fallback",
                 "environment": DEFAULT_CONFIG.environment,

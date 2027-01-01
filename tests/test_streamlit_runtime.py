@@ -3,6 +3,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import pandas as pd
+import pytest
 
 from apps.dashboard_runtime import (
     DashboardAssets,
@@ -137,7 +138,6 @@ def test_build_portfolio_summary_aggregates_high_risk_and_revenue() -> None:
             "risk_segment": ["high", "medium", "high"],
             "MonthlyCharges": [100.0, 20.0, 50.0],
             "Contract": ["Month-to-month", "One year", "Month-to-month"],
-            "next_purchase_prediction": [120.0, 80.0, 90.0],
         }
     )
 
@@ -146,6 +146,7 @@ def test_build_portfolio_summary_aggregates_high_risk_and_revenue() -> None:
     assert summary["high_risk_customers"] == 2
     assert summary["high_risk_revenue"] == 150.0
     assert summary["month_to_month_share"] > 0
+    assert summary["avg_monthly_charges"] == pytest.approx(170.0 / 3)
 
 
 def test_build_risk_distribution_preserves_expected_order() -> None:

@@ -49,14 +49,13 @@ def build_business_outputs(
         [
             "customerID",
             "churn_probability",
-            "next_purchase_prediction",
             "MonthlyCharges",
             "Contract",
         ]
     ].copy()
 
-    recommendations["value_segment"] = recommendations["next_purchase_prediction"].apply(
-        lambda p: customer_value_segment(float(p))
+    recommendations["value_segment"] = recommendations["MonthlyCharges"].apply(
+        lambda charge: customer_value_segment(float(charge))
     )
     recommendations["decision_threshold"] = recommendations["value_segment"].apply(
         threshold_for_value_segment
@@ -81,13 +80,13 @@ def build_business_outputs(
         "churn_rate": float(scored_df["Churn"].mean()),
         "high_risk_customers": int(len(high_risk)),
         "revenue_at_risk": float(high_risk["MonthlyCharges"].sum()),
-        "avg_next_purchase_prediction": float(scored_df["next_purchase_prediction"].mean()),
+        "avg_monthly_charges": float(scored_df["MonthlyCharges"].mean()),
     }
 
     kpi_summary = pd.DataFrame([kpis])
     executive_report = ExecutiveReport(
         metadata={
-            "schema_version": "1.1.0",
+            "schema_version": "2.0.0",
             "generated_at_utc": pd.Timestamp.utcnow().isoformat(),
             "run_id": config.run_id,
             "environment": config.environment,
@@ -117,6 +116,10 @@ def _render_model_card(executive_report: ExecutiveReport) -> str:
     model_metrics = report.get("model_metrics", {})
     baseline = model_metrics.get("baseline_model", {})
     comparison = model_metrics.get("model_comparison", [])
+    rule = model_metrics.get("rule_baseline", {})
+    rule_precision = float(rule.get("precision_top_20pct", 0.0))
+    model_auc = float(model_metrics.get("churn_roc_auc", 0.0))
+    model_precision = float(model_metrics.get("precision_top_20pct", 0.0))
     top_drivers = model_metrics.get("top_drivers_of_churn", [])
     insights = model_metrics.get("key_insights", [])
     confusion = model_metrics.get("confusion_matrix", {})
@@ -125,7 +128,9 @@ def _render_model_card(executive_report: ExecutiveReport) -> str:
     pipeline_visual = model_metrics.get("pipeline_visual", "Raw -> Bronze -> Silver -> Gold")
 
     comparison_rows = "\n".join(
-        f"| {row.get('model', '-') } | {float(row.get('roc_auc', 0.0)):.3f} |" for row in comparison
+        f"| {row.get('model', '-')} | {float(row.get('cv_roc_auc', 0.0)):.3f} "
+        f"| {float(row.get('roc_auc', 0.0)):.3f} |"
+        for row in comparison
     )
     drivers_rows = "\n".join(f"- {driver}" for driver in top_drivers)
     insights_rows = "\n".join(f"- {insight}" for insight in insights)
@@ -145,9 +150,15 @@ def _render_model_card(executive_report: ExecutiveReport) -> str:
 - Decision policy: {decision_policy.get("name", "-")}
 
 ## Model Comparison
-| Model | ROC-AUC |
-|---|---:|
+| Model | ROC-AUC (cross-validation, used to select) | ROC-AUC (test) |
+|---|---:|---:|
 {comparison_rows}
+
+## Comparison with a Simple Rule
+| Approach | ROC-AUC (test) | Real churn among the 20% ranked highest |
+|---|---:|---:|
+| {rule.get("name", "-")} | {float(rule.get("roc_auc", 0.0)):.3f} | {rule_precision:.1%} |
+| {model_metrics.get("selected_churn_model", "-")} | {model_auc:.3f} | {model_precision:.1%} |
 
 ## Top Drivers of Churn
 {drivers_rows}
