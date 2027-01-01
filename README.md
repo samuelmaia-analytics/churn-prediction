@@ -29,16 +29,10 @@ Os números são médias de 15 rodadas, sempre em clientes que o modelo não viu
 
 ## Como funciona
 
-```mermaid
-flowchart LR
-    A[Base pública] --> B[Bronze<br/>dados recebidos]
-    B --> C[Silver<br/>dados validados]
-    C --> D[Modelo<br/>risco de cada cliente]
-    D --> E[Gold<br/>lista de prioridades]
-    E --> F[Painel Streamlit]
-    D --> G[API FastAPI]
-    E --> H[Monitoramento de drift]
-```
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/diagrama-pt-claro.svg">
+  <img src="assets/diagrama-pt.svg" alt="Fluxo do projeto em três partes: preparar os dados, escolher o modelo só com dados de treino e priorizar os clientes." width="840">
+</picture>
 
 1. **Validação:** a execução para se faltar coluna, houver cliente repetido ou resposta inválida.
 2. **Escolha do modelo:** três modelos são comparados só com os dados de treino. O teste fica reservado para a nota final.

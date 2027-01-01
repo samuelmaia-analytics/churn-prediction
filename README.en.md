@@ -29,16 +29,10 @@ The figures are averages of 15 rounds, always on customers the model did not see
 
 ## How it works
 
-```mermaid
-flowchart LR
-    A[Public dataset] --> B[Bronze<br/>data as received]
-    B --> C[Silver<br/>validated data]
-    C --> D[Model<br/>risk per customer]
-    D --> E[Gold<br/>priority list]
-    E --> F[Streamlit dashboard]
-    D --> G[FastAPI service]
-    E --> H[Drift monitoring]
-```
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/diagrama-en-claro.svg">
+  <img src="assets/diagrama-en.svg" alt="Project flow in three parts: prepare the data, select the model using training data only and prioritize customers." width="840">
+</picture>
 
 1. **Validation:** the run stops if a column is missing, a customer is duplicated or a label is invalid.
 2. **Model selection:** three models are compared using training data only. The test set is kept for the final score.
