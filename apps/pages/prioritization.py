@@ -85,7 +85,7 @@ with section_container(
         display_df["churn_probability"] = display_df["churn_probability"].map(
             lambda value: f"{value:.2%}"
         )
-    st.dataframe(display_df, use_container_width=True, hide_index=True)
+    st.dataframe(display_df, width="stretch", hide_index=True)
 
 with section_container(
     "Export Actions",

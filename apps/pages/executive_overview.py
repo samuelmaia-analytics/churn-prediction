@@ -94,14 +94,12 @@ with summary_tab:
             for insight in metrics.get("key_insights", []):
                 st.markdown(f"- {insight}")
             st.markdown("**Executive Operating Model**")
-            st.markdown(
-                """
+            st.markdown("""
                 1. detect exposure through churn score and value-at-risk
                 2. allocate commercial capacity to the highest-priority cohort
                 3. execute retention and pricing interventions
                 4. review recovered revenue and rebalance policy weekly
-                """
-            )
+                """)
 
         comparison_df = pd.DataFrame(metrics.get("model_comparison", []))
         if not comparison_df.empty and {"model", "roc_auc"}.issubset(comparison_df.columns):
@@ -109,7 +107,7 @@ with summary_tab:
             comparison_df["ROC-AUC"] = comparison_df["ROC-AUC"].astype(float).round(3)
             st.dataframe(
                 comparison_df.sort_values("ROC-AUC", ascending=False),
-                use_container_width=True,
+                width="stretch",
                 hide_index=True,
             )
         else:
@@ -136,7 +134,7 @@ with priorities_tab:
                 ]
                 if column in top10_df.columns
             ]
-            st.dataframe(top10_df[existing_columns], use_container_width=True, hide_index=True)
+            st.dataframe(top10_df[existing_columns], width="stretch", hide_index=True)
         else:
             st.info("Priority list is unavailable.")
 
