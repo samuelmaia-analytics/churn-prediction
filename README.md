@@ -30,8 +30,10 @@ Os números são médias de 15 rodadas, sempre em clientes que o modelo não viu
 ## Como funciona
 
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="assets/diagrama-pt-claro-celular.svg">
+  <source media="(max-width: 640px)" srcset="assets/diagrama-pt-celular.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/diagrama-pt-claro.svg">
-  <img src="assets/diagrama-pt.svg" alt="Fluxo do projeto em três partes: preparar os dados, escolher o modelo só com dados de treino e priorizar os clientes." width="840">
+  <img src="assets/diagrama-pt.svg" alt="Fluxo do projeto em três partes: preparar os dados, escolher o modelo só com dados de treino e priorizar os clientes." width="960">
 </picture>
 
 1. **Validação:** a execução para se faltar coluna, houver cliente repetido ou resposta inválida.

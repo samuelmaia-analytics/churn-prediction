@@ -30,8 +30,10 @@ The figures are averages of 15 rounds, always on customers the model did not see
 ## How it works
 
 <picture>
+  <source media="(max-width: 640px) and (prefers-color-scheme: light)" srcset="assets/diagrama-en-claro-celular.svg">
+  <source media="(max-width: 640px)" srcset="assets/diagrama-en-celular.svg">
   <source media="(prefers-color-scheme: light)" srcset="assets/diagrama-en-claro.svg">
-  <img src="assets/diagrama-en.svg" alt="Project flow in three parts: prepare the data, select the model using training data only and prioritize customers." width="840">
+  <img src="assets/diagrama-en.svg" alt="Project flow in three parts: prepare the data, select the model using training data only and prioritize customers." width="960">
 </picture>
 
 1. **Validation:** the run stops if a column is missing, a customer is duplicated or a label is invalid.
