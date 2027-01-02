@@ -60,7 +60,7 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument(
         "--mlflow-tracking-uri",
         type=str,
-        default="file:./mlruns",
+        default="sqlite:///mlflow.db",
         help="Tracking URI do MLflow. Use 'disabled' para desabilitar logging de experimento.",
     )
     return parser.parse_args()
@@ -283,7 +283,7 @@ def run_pipeline(
     seed: int = 42,
     data_dir: str = "data",
     log_level: str = "INFO",
-    mlflow_tracking_uri: str = "file:./mlruns",
+    mlflow_tracking_uri: str = "sqlite:///mlflow.db",
     decision_policy: str = "balanceada",
     environment: str = "dev",
 ) -> dict[str, object]:

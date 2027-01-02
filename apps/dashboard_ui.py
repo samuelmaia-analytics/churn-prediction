@@ -69,6 +69,20 @@ def inject_global_styles() -> None:
         [data-testid="stSidebar"] a {{
             color: #99f6e4 !important;
         }}
+        [data-testid="stSidebar"] [data-testid="stAlertContainer"] {{
+            background: rgba(255, 255, 255, 0.12);
+        }}
+        [data-testid="stSidebar"]
+        [data-testid="stAlertContainer"]:has([data-testid="stAlertContentSuccess"]) {{
+            background: rgba(22, 101, 52, 0.55);
+        }}
+        [data-testid="stSidebar"] [data-testid="stAlertContainer"] * {{
+            color: #f8fafc !important;
+        }}
+        [data-testid="stSidebar"] code {{
+            background: rgba(255, 255, 255, 0.12);
+            color: #f8fafc !important;
+        }}
         [data-testid="stSidebarNav"] {{
             padding-top: 0.4rem;
         }}
@@ -86,7 +100,7 @@ def inject_global_styles() -> None:
             font-weight: 700;
             color: rgba(153, 246, 228, 0.92);
         }}
-        .hero-title {{
+        .stApp .hero .hero-title {{
             color: #f8fafc;
             margin: 0.2rem 0 0 0;
             font-size: clamp(1.55rem, 4.7vw, 2.45rem);
@@ -177,11 +191,11 @@ def inject_global_styles() -> None:
             font-size: 0.95rem;
             margin-top: 0.22rem;
         }}
-        .stTabs [data-baseweb="tab-list"] {{
+        .stTabs [role="tablist"] {{
             gap: 0.6rem;
             margin-bottom: 0.9rem;
         }}
-        .stTabs [data-baseweb="tab"] {{
+        .stTabs [role="tab"] {{
             border-radius: 999px;
             padding: 0.5rem 0.95rem;
             border: 1px solid rgba(22, 78, 99, 0.14);
@@ -289,7 +303,7 @@ def render_download_actions(downloads: list[tuple[str, Path, str, str]]) -> None
                 data=file_pointer,
                 file_name=file_name,
                 mime=mime,
-                use_container_width=True,
+                width="stretch",
             )
 
 

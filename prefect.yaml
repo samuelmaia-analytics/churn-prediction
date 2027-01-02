@@ -18,7 +18,7 @@ deployments:
       seed: 42
       data_dir: data
       log_level: INFO
-      mlflow_tracking_uri: file:./mlruns
+      mlflow_tracking_uri: sqlite:///mlflow.db
       decision_policy: balanceada
       environment: prod
     schedules:

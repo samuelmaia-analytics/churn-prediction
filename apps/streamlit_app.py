@@ -129,27 +129,23 @@ def render_sidebar(runtime: DashboardRuntime) -> SidebarState:
         render_sidebar_summary(RUNTIME_CONFIG)
 
         with st.expander("Navigation Notes", expanded=False):
-            st.markdown(
-                """
+            st.markdown("""
                 - `Control Room`: high-level monitoring and customer scoring
                 - `Executive Overview`: board-level summary and artifact export
                 - `Risk and Growth`: cohort mix and opportunity view
                 - `Prioritization`: operational action list
                 - `Simulation`: campaign impact scenario planning
-                """
-            )
+                """)
 
         st.markdown("---")
-        st.markdown(
-            """
+        st.markdown("""
             ### Maintainer
             **Samuel de Andrade Maia**
 
             [GitHub](https://github.com/samuelmaia-analytics)
 
             [LinkedIn](https://linkedin.com/in/samuelmaia-analytics)
-            """
-        )
+            """)
 
     return SidebarState(dataframe=dataframe, predictor=predictor, model_loaded=model_loaded)
 
@@ -218,27 +214,23 @@ def render_overview_tab(dataframe: pd.DataFrame) -> None:
     ):
         left_col, right_col = st.columns((1.25, 1))
         with left_col:
-            st.markdown(
-                """
+            st.markdown("""
                 **What this workspace is optimized for**
 
                 - identifying exposure in the current customer portfolio
                 - exploring risk distribution by contract and service mix
                 - preparing action lists for retention teams
                 - testing simple intervention scenarios before campaign rollout
-                """
-            )
+                """)
         with right_col:
-            st.markdown(
-                """
+            st.markdown("""
                 **Suggested reading flow**
 
                 1. review portfolio KPIs here
                 2. inspect artifact-backed executive outputs
                 3. move to prioritization for action lists
                 4. use simulation to size campaign impact
-                """
-            )
+                """)
 
 
 def render_exploration_tab(
@@ -286,7 +278,7 @@ def render_exploration_tab(
                     legend_title_text="Churn",
                     title_font=dict(size=18),
                 )
-                st.plotly_chart(figure, use_container_width=True)
+                st.plotly_chart(figure, width="stretch")
             else:
                 st.info("Column 'Churn' is not available for this chart.")
 
@@ -310,7 +302,7 @@ def render_exploration_tab(
                 )
                 figure.update_traces(marker_line_color="#083344", marker_line_width=1.0)
                 figure.update_layout(margin=dict(l=10, r=10, t=48, b=10), title_font=dict(size=18))
-                st.plotly_chart(figure, use_container_width=True)
+                st.plotly_chart(figure, width="stretch")
             else:
                 st.info("The required columns for the contract view are unavailable.")
 
@@ -326,7 +318,7 @@ def render_exploration_tab(
             "Churn",
         ]
         valid_columns = [column for column in columns_to_show if column in preview_df.columns]
-        st.dataframe(preview_df[valid_columns].head(20), use_container_width=True, hide_index=True)
+        st.dataframe(preview_df[valid_columns].head(20), width="stretch", hide_index=True)
 
 
 def render_scoring_tab(predictor: ChurnPredictor | None, model_loaded: bool) -> None:
@@ -377,7 +369,7 @@ def render_scoring_tab(predictor: ChurnPredictor | None, model_loaded: bool) -> 
                 internet_service = st.selectbox("Internet service", ["DSL", "Fiber optic", "No"])
                 phone_service = st.selectbox("Phone service", ["Yes", "No"])
 
-            submitted = st.form_submit_button("Score Customer", use_container_width=True)
+            submitted = st.form_submit_button("Score Customer", width="stretch")
 
         if not submitted:
             return
@@ -420,7 +412,7 @@ def render_scoring_tab(predictor: ChurnPredictor | None, model_loaded: bool) -> 
                     )
                 )
                 figure.update_layout(margin=dict(l=10, r=10, t=56, b=0), height=280)
-                st.plotly_chart(figure, use_container_width=True)
+                st.plotly_chart(figure, width="stretch")
 
             with result_col2:
                 st.metric("Risk Level", risk_level)

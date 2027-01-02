@@ -56,6 +56,15 @@ except ImportError:  # pragma: no cover
     mlflow = None
     infer_signature = None
 
+# Tipos que os três modelos candidatos gravam. O MLflow recusa qualquer outro.
+TRUSTED_MODEL_TYPES = [
+    "sklearn.compose._column_transformer._RemainderColsList",
+    "sklearn.tree._tree.Tree",
+    "src.pipelines.feature_engineering.engineer_features",
+    "xgboost.core.Booster",
+    "xgboost.sklearn.XGBClassifier",
+]
+
 
 @dataclass(frozen=True)
 class ModelOutputs:
@@ -360,9 +369,10 @@ def train_models_and_score(config: PipelineConfig, silver_df: pd.DataFrame) -> M
 
             mlflow.sklearn.log_model(
                 champion_model,
-                artifact_path="churn_model",
+                name="churn_model",
                 input_example=churn_input_example,
                 signature=churn_signature,
+                skops_trusted_types=TRUSTED_MODEL_TYPES,
             )
 
     return ModelOutputs(scored_df=scored, metrics=metrics)

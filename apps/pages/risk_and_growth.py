@@ -87,7 +87,7 @@ with distribution_tab:
             color_discrete_map={"high": COLOR_ALERT, "medium": "#f59e0b", "low": "#0f766e"},
         )
         figure.update_layout(margin=dict(l=10, r=10, t=48, b=10))
-        st.plotly_chart(figure, use_container_width=True)
+        st.plotly_chart(figure, width="stretch")
 
 with opportunity_tab:
     with section_container(
@@ -110,6 +110,6 @@ with opportunity_tab:
             color_discrete_sequence=[COLOR_SECONDARY, "#38bdf8", "#f59e0b"],
         )
         figure.update_layout(margin=dict(l=10, r=10, t=48, b=10))
-        st.plotly_chart(figure, use_container_width=True)
+        st.plotly_chart(figure, width="stretch")
 
 render_footer()

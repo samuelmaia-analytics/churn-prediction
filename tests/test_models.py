@@ -1,6 +1,11 @@
 from __future__ import annotations
 
-from src.modeling.pipeline import train_models_and_score
+import mlflow.sklearn
+import numpy as np
+import pytest
+
+from src.modeling.churn import build_churn_models
+from src.modeling.pipeline import TRUSTED_MODEL_TYPES, train_models_and_score
 from src.modeling.predictor import ChurnPredictor
 from src.pipelines.ingestion import build_bronze_layer
 from src.pipelines.transformation import build_silver_layer
@@ -37,3 +42,15 @@ def test_predictor_uses_bundle_generated_by_training_pipeline(tmp_path) -> None:
     assert result.churn in {"Sim", "Não"}
     assert 0.0 <= result.probability <= 1.0
     assert result.risk_level in {"Baixo", "Médio", "Alto"}
+
+
+@pytest.mark.parametrize("name", ["Logistic", "RandomForest", "XGBoost"])
+def test_every_candidate_is_saved_with_declared_types_only(tmp_path, name) -> None:
+    silver = build_silver_layer(build_bronze_layer(build_raw_df(120)))
+    features = silver.drop(columns=["Churn", "customerID"])
+    model = build_churn_models(42)[0][name].fit(features, silver["Churn"])
+
+    mlflow.sklearn.save_model(model, tmp_path / "model", skops_trusted_types=TRUSTED_MODEL_TYPES)
+    restored = mlflow.sklearn.load_model(str(tmp_path / "model"))
+
+    np.testing.assert_allclose(restored.predict_proba(features), model.predict_proba(features))

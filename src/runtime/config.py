@@ -25,7 +25,7 @@ class PipelineConfig:
     data_dir: Path
     seed: int
     log_level: str
-    mlflow_tracking_uri: str = "file:./mlruns"
+    mlflow_tracking_uri: str = "sqlite:///mlflow.db"
     decision_policy: str = "balanceada"
     environment: str = "dev"
     run_id: str = "local"
@@ -60,7 +60,7 @@ class PipelineConfig:
             seed=int(_setting("CHURN_SEED", str(seed))),
             log_level=_setting("CHURN_LOG_LEVEL", log_level).upper(),
             mlflow_tracking_uri=_setting(
-                "CHURN_MLFLOW_TRACKING_URI", mlflow_tracking_uri or "file:./mlruns"
+                "CHURN_MLFLOW_TRACKING_URI", mlflow_tracking_uri or "sqlite:///mlflow.db"
             ),
             decision_policy=_setting("CHURN_DECISION_POLICY", decision_policy or "balanceada"),
             environment=_setting("CHURN_ENV", environment or "dev"),

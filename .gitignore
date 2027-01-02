@@ -53,6 +53,8 @@ models/enterprise_next_purchase_model.joblib
 # Observabilidade e tracking
 logs/
 mlruns/
+mlartifacts/
+mlflow.db*
 
 # dbt
 analytics_dbt/target/

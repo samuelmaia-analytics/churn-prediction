@@ -45,6 +45,7 @@ streamlit run app.py
 ### Optional Prefect deployment
 
 `prefect.yaml` is kept as an optional scheduling example, not as the primary execution path.
+Prefect is not part of `requirements-runtime.txt`. Install Prefect 3 separately if you use this file.
 
 ### Dependency installation
 
